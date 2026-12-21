@@ -13,7 +13,12 @@
 
 // Enter a MAC address for your controller below.
 // Newer Ethernet shields have a MAC address printed on a sticker on the shield
+#if defined(ETHERNET_GET_HARDWARE_MAC)
+// This platform can read the MAC from the hardware
+byte *mac = ETHERNET_AUTO_MAC;
+#else
 byte mac[] = { 0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED };
+#endif
 
 // Set the static IP address to use if the DHCP fails to assign
 IPAddress ip(192, 168, 0, 177);

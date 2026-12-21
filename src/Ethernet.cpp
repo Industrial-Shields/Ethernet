@@ -23,8 +23,34 @@
 #include "utility/w5100.h"
 #include "Dhcp.h"
 
+#if defined(ARDUINO_ARCH_ESP32)
+#include <esp_mac.h>
+#endif // #if defined(ARDUINO_ARCH_ESP32)
+
 IPAddress EthernetClass::_dnsServerAddress;
 DhcpClass* EthernetClass::_dhcp = NULL;
+
+void EthernetClass::getPlatformMAC(uint8_t *mac)
+{
+#if defined(ARDUINO_ARCH_ESP32)
+	esp_read_mac(mac, ESP_MAC_ETH);
+#endif // #if defined(ARDUINO_ARCH_ESP32)
+}
+
+void EthernetClass::W5100_SetMACAddress(const uint8_t* given_mac)
+{
+#if defined(ETHERNET_GET_HARDWARE_MAC)
+	if (given_mac == ETHERNET_AUTO_MAC) {
+		uint8_t new_mac[6];
+		getPlatformMAC(new_mac);
+		W5100.setMACAddress(new_mac);
+	}
+	else
+#endif
+	{
+		W5100.setMACAddress(given_mac);
+	}
+}
 
 int EthernetClass::begin(uint8_t *mac, unsigned long timeout, unsigned long responseTimeout)
 {
@@ -34,12 +60,22 @@ int EthernetClass::begin(uint8_t *mac, unsigned long timeout, unsigned long resp
 	// Initialise the basic info
 	if (W5100.init() == 0) return 0;
 	SPI.beginTransaction(SPI_ETHERNET_SETTINGS);
-	W5100.setMACAddress(mac);
+	W5100_SetMACAddress(mac);
 	W5100.setIPAddress(IPAddress(0,0,0,0).raw_address());
 	SPI.endTransaction();
 
 	// Now try to get our config info from a DHCP server
-	int ret = _dhcp->beginWithDHCP(mac, timeout, responseTimeout);
+	uint8_t new_mac[6];
+#if defined(ETHERNET_GET_HARDWARE_MAC)
+	if (mac == ETHERNET_AUTO_MAC) {
+		getPlatformMAC(new_mac);
+	}
+	else
+#endif
+	{
+		memcpy(new_mac, mac, 6);
+	}
+	int ret = _dhcp->beginWithDHCP(new_mac, timeout, responseTimeout);
 	if (ret == 1) {
 		// We've successfully found a DHCP server and got our configuration
 		// info, so set things accordingly
@@ -82,7 +118,7 @@ void EthernetClass::begin(uint8_t *mac, IPAddress ip, IPAddress dns, IPAddress g
 {
 	if (W5100.init() == 0) return;
 	SPI.beginTransaction(SPI_ETHERNET_SETTINGS);
-	W5100.setMACAddress(mac);
+	W5100_SetMACAddress(mac);
 	W5100.setIPAddress(ip.raw_address());
 	W5100.setGatewayIp(gateway.raw_address());
 	W5100.setSubnetMask(subnet.raw_address());
@@ -181,7 +217,7 @@ IPAddress EthernetClass::gatewayIP()
 void EthernetClass::setMACAddress(const uint8_t *mac_address)
 {
 	SPI.beginTransaction(SPI_ETHERNET_SETTINGS);
-	W5100.setMACAddress(mac_address);
+	W5100_SetMACAddress(mac_address);
 	SPI.endTransaction();
 }
 

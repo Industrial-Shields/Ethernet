@@ -30,9 +30,14 @@
 
 // assign a MAC address for the Ethernet controller.
 // fill in your address here:
+#if defined(ETHERNET_GET_HARDWARE_MAC)
+// This platform can read the MAC from the hardware
+byte *mac = ETHERNET_AUTO_MAC;
+#else
 byte mac[] = {
   0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED
 };
+#endif
 // assign an IP address for the controller:
 IPAddress ip(192, 168, 1, 20);
 

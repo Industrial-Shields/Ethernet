@@ -60,6 +60,13 @@
 // Add the possibility to disable DNS searching if not needed
 // #define ETHERNET_DISABLE_DNS_QUERIES
 
+// Pick up the MAC from the hardware on platforms that support it
+#if defined(ARDUINO_ARCH_ESP32)
+#define ETHERNET_GET_HARDWARE_MAC
+#endif
+#define ETHERNET_AUTO_MAC nullptr
+
+
 #ifndef ETHERNET_SS_PIN
 #define ETHERNET_SS_PIN 10
 #endif
@@ -104,11 +111,13 @@ class EthernetClass {
 private:
 	static IPAddress _dnsServerAddress;
 	static DhcpClass* _dhcp;
+	static void getPlatformMAC(uint8_t *mac);
+	static void W5100_SetMACAddress(const uint8_t* given_mac);
 public:
 	// Initialise the Ethernet shield to use the provided MAC address and
 	// gain the rest of the configuration through DHCP.
 	// Returns 0 if the DHCP configuration failed, and 1 if it succeeded
-	static int begin(uint8_t *mac, unsigned long timeout = 60000, unsigned long responseTimeout = 4000);
+	static int begin(uint8_t *mac = ETHERNET_AUTO_MAC, unsigned long timeout = 60000, unsigned long responseTimeout = 4000);
 	static int maintain();
 	static EthernetLinkStatus linkStatus();
 	static EthernetHardwareStatus hardwareStatus();
@@ -126,7 +135,7 @@ public:
 	static IPAddress gatewayIP();
 	static IPAddress dnsServerIP() { return _dnsServerAddress; }
 
-	void setMACAddress(const uint8_t *mac_address);
+	void setMACAddress(const uint8_t *mac_address = ETHERNET_AUTO_MAC);
 	void setLocalIP(const IPAddress local_ip);
 	void setSubnetMask(const IPAddress subnet);
 	void setGatewayIP(const IPAddress gateway);
