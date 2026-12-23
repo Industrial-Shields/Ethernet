@@ -16,6 +16,9 @@
 
 #include <Arduino.h>
 #include <SPI.h>
+#if defined(__AVR__)
+#include <util/atomic.h>
+#endif
 
 // Safe for all chips
 #define SPI_ETHERNET_SETTINGS SPISettings(14000000, MSBFIRST, SPI_MODE0)
@@ -345,11 +348,17 @@ private:
 		ss_pin_mask = digitalPinToBitMask(ss_pin);
 		pinMode(ss_pin, OUTPUT);
 	}
+	// Atomic, since an ISR may write to other pins of the same port
 	inline static void setSS() {
-		*(ss_pin_reg) &= ~ss_pin_mask;
+		ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+			*(ss_pin_reg) &= ~ss_pin_mask;
+		}
 	}
+	// Atomic, since an ISR may write to other pins of the same port
 	inline static void resetSS() {
-		*(ss_pin_reg) |= ss_pin_mask;
+		ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+			*(ss_pin_reg) |= ss_pin_mask;
+		}
 	}
 #elif defined(__MK20DX128__) || defined(__MK20DX256__) || defined(__MK66FX1M0__) || defined(__MK64FX512__)
 	static volatile uint8_t *ss_pin_reg;
